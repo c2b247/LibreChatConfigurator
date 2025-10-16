@@ -346,17 +346,29 @@ export function useConfiguration() {
     queryKey: ["/api/configuration/default"],
   });
 
-  const [configuration, setConfiguration] = useState<Configuration>(fallbackConfiguration);
+  const LOCAL_STORAGE_KEY = "librechatConfiguratorConfig";
 
-  useEffect(() => {
-    if (defaultConfiguration) {
-      // Merge backend configuration with fallback to preserve all fields
-      setConfiguration(prev => ({
-        ...prev,
-        ...defaultConfiguration as Configuration
-      }));
+const [configuration, setConfiguration] = useState<Configuration>(() => {
+  try {
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (saved) {
+      return JSON.parse(saved);
     }
-  }, [defaultConfiguration]);
+    return fallbackConfiguration;
+  } catch {
+    return fallbackConfiguration;
+  }
+});
+
+
+useEffect(() => {
+  try {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(configuration));
+  } catch {
+    // Fail silently
+  }
+}, [configuration]);
+
 
   // Save configuration profile
   const saveProfileMutation = useMutation({
